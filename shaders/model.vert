@@ -22,12 +22,22 @@ layout(location = 2) in vec2 inUV;
 layout(location = 0) out vec2 outUV;
 layout(location = 1) out vec4 outNormal;
 layout(location = 2) out vec4 outColorMod;
+layout(location = 3) out vec4 outPosition;
 
 
 void main()
 {
-    outUV = inUV;
-    outNormal = vec4(inNormal,0);
-    outColorMod = ubo.color;
+    //declare variables:
+    mat3 normalMatrix;
+
     gl_Position = ubo.proj * ubo.view * ubo.model * vec4(inPosition,1.0);
+    outColorMod = ubo.color;
+    outUV = inUV;
+    
+    //calculate vertex normals
+    normalMatrix = transpose(inverse(mat3(ubo.model)));
+    outNormal = vec4(normalize(normalMatrix * inNormal),0);
+
+    //calculate vertex position
+    outPosition = ubo.model * vec4(inPosition,1.0);
 }
