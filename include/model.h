@@ -3,6 +3,8 @@
 
 #include "gf3d_mesh.h"
 
+#define MAX_LIGHTS 16
+
 //absolute basics of the mesh information sent to the graphics card
 typedef struct
 {
@@ -11,6 +13,23 @@ typedef struct
     GFC_Matrix4     proj;
     GFC_Vector4D    color;
 }ModelUBO;
+
+typedef struct
+{
+    GFC_Vector4D    lightPosition;
+    GFC_Vector4D    lightColor;
+
+    float           lightIntensity;
+    float           lightRadius;
+    float           inUse;
+    float           padding;
+}LightUBO;
+
+typedef struct
+{
+    ModelUBO    modelUBO;
+    LightUBO    light[MAX_LIGHTS];
+}TheUBO;
 
 typedef struct
 {
@@ -81,6 +100,13 @@ Pipeline* model_get_pipeline();
  * @param modelMat the model Matrix
  * @param colorMod the color for the UBO
  */
-ModelUBO model_get_ubo(GFC_Matrix4 modelMat, GFC_Color colorMod);
+ModelUBO model_get_ModelUBO(GFC_Matrix4 modelMat, GFC_Color colorMod);
 
+
+/**
+ * @brief given a model matrix and basic color, build the TheUBO needed to render a model with lighting
+ * @param modelMat the model Matrix
+ * @param colorMod the color for the UBO
+ */
+TheUBO model_get_TheUBO(GFC_Matrix4 modelMat, GFC_Color colorMod);
 #endif

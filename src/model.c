@@ -114,7 +114,7 @@ void model_manager_init(Uint32 max_models)
         gf3d_mesh_get_bind_description(),
         gf3d_mesh_get_attribute_descriptions(NULL),
         count,
-        sizeof(ModelUBO),
+        sizeof(TheUBO),
         VK_INDEX_TYPE_UINT32
     );
 
@@ -317,7 +317,7 @@ Pipeline* model_get_pipeline()
     return model_manager.pipe;
 }
 
-ModelUBO model_get_ubo(GFC_Matrix4 modelMat, GFC_Color colorMod)
+ModelUBO model_get_ModelUBO(GFC_Matrix4 modelMat, GFC_Color colorMod)
 {
     ModelUBO ubo = { 0 };
     GFC_Matrix4* view;
@@ -328,10 +328,23 @@ ModelUBO model_get_ubo(GFC_Matrix4 modelMat, GFC_Color colorMod)
     return ubo;
 }
 
+TheUBO model_get_TheUBO(GFC_Matrix4 modelMat, GFC_Color colorMod)
+{
+    TheUBO ubo = { 0 };
+    ubo.modelUBO = model_get_ModelUBO(modelMat, colorMod);
+
+    ubo.light[0].lightPosition = gfc_vector4d(0, 0, 70, 1);
+    ubo.light[0].lightColor = gfc_vector4d(1, 1, 0.9, 1);
+    ubo.light[0].lightIntensity = 10;
+    ubo.light[0].lightRadius = 150;
+    ubo.light[0].inUse = 1;
+    return ubo;
+}
+
 void model_queue_render_sky(Model* model, GFC_Matrix4 mat, GFC_Color colorMod)
 {
     ModelUBO ubo;
-    ubo = model_get_ubo(mat, colorMod);
+    ubo = model_get_ModelUBO(mat, colorMod);
     slog_sync();
 
     gf3d_mesh_queue_render(model->mesh, model_manager.sky_pipe, &ubo, model->texture);
@@ -339,8 +352,8 @@ void model_queue_render_sky(Model* model, GFC_Matrix4 mat, GFC_Color colorMod)
 
 void model_queue_render(Model* model, GFC_Matrix4 mat, GFC_Color colorMod)
 {
-    ModelUBO ubo;
-    ubo = model_get_ubo(mat, colorMod);
+    TheUBO ubo;
+    ubo = model_get_TheUBO(mat, colorMod);
     slog_sync();
 
     gf3d_mesh_queue_render(model->mesh, model_manager.pipe, &ubo, model->texture);

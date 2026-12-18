@@ -1,13 +1,33 @@
 #version 450
 #extension GL_ARB_separate_shader_objects : enable
 
+#define MAX_LIGHTS 16
+
+struct ModelUBO
+{
+    mat4     model;
+    mat4     view;
+    mat4     proj;
+    vec4    color;
+};
+
+struct LightUBO
+{
+    vec4    lightPosition;
+    vec4    lightColor;
+
+    float           lightIntensity;
+    float           lightRadius;
+    float           inUse;
+    float           padding;
+};
+
 layout(binding = 0) uniform UniformBufferObject
 {
-    mat4    model;
-    mat4    view;
-    mat4    proj;
-    vec4    color;
+    ModelUBO    modelUBO;
+    LightUBO    light[MAX_LIGHTS];
 } ubo;
+
 layout(binding = 1) uniform sampler2D texSampler;
 
 layout(location = 0) in vec2 inUV;
@@ -22,10 +42,11 @@ void main()
 {
     //declare variables:
     vec3 lightColor;
-
     vec3 lightPosition;
+    float lightIntensity;
+    float lightRadius;
+
     vec3 lightDirection;
-    
     vec3 lightDistance;
     
     vec3 cameraPosition;
@@ -44,16 +65,18 @@ void main()
 
     float specularStrength = 0.5;
 
-    float lightRadius = 150;
-    float lightIntensity = 10;
+    lightColor = ubo.light[0].lightColor.xyz;
+    lightPosition = ubo.light[0].lightPosition.xyz;
+    lightRadius = ubo.light[0].lightRadius;
+    lightIntensity = ubo.light[0].lightIntensity;
+
+
     float constant = 1.0;
     float linear = 4.5 / lightRadius;
     float quadratic = 75.0 / (lightRadius * lightRadius);
 
-    cameraPosition = inverse(ubo.view)[3].xyz;
+    cameraPosition = inverse(ubo.modelUBO.view)[3].xyz;
 
-    lightColor = vec3(1.0, 1.0, 0.9);
-    lightPosition = vec3(0.0, 0.0, 70.0);
 
 
     lightDistance = lightPosition - inPosition.xyz;
