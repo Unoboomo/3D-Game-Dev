@@ -8,12 +8,16 @@
         "s": [ 4, 4, 8 ]
       },
       "animation_frame_list": [
-        "models/steve/steve_stand.model",
-        "models/steve/steve_walk_left.model",
-        "models/steve/steve_stand.model",
-        "models/steve/steve_walk_right.model"
+        "models/steve/steve_walk0001.model",
+        "models/steve/steve_walk0002.model",
+        "models/steve/steve_walk0003.model",
+        "models/steve/steve_walk0004.model",
+        "models/steve/steve_walk0005.model",
+        "models/steve/steve_walk0006.model",
+        "models/steve/steve_walk0007.model",
+        "models/steve/steve_walk0008.model"
       ],
-      "game_frames_per_animation_frame": 8,
+      "game_frames_per_animation_frame": 4,
       "description": "the player",
       "team": "player",
       "scale": [ 2, 2, 2 ]

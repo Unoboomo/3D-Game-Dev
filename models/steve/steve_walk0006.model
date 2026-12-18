@@ -1,6 +1,6 @@
 {
   "model": {
-    "obj": "models/steve/steve_walk_right.obj",
+    "obj": "models/steve/steve_walk0006.obj",
     "texture": "models/steve/steve.png"
   }
 }
