@@ -16,6 +16,10 @@ void player_sync_camera(Entity* self);
 
 void player_change_movement_state(PlayerMovementState state);
 
+int player_is_stopped(Entity* self);
+
+void player_animate(Entity* self);
+
 static Entity* the_player = NULL;
 
 Entity* player_get_the()
@@ -32,22 +36,15 @@ Entity* player_new(GFC_Vector3D position) {
 		return the_player;
 	}
 
-	self = entity_new();
+	self = entity_spawn_from_def("Player", position);
 	if (!self) {
 		slog("failed to create a new player entity");
 		return NULL;
 	}
 
-	self->model = model_load("models/steve/steve.model");
-	self->position = position;
 	self->think = player_think;
 	self->update = player_update;
 	self->free = player_free;
-	self->team = ETT_player;
-
-	self->bounds = gfc_box(-2, -2, -0, 4, 4, 8);
-	self->scale = gfc_vector3d(2, 2, 2);
-	utils_scale_box(self->scale, &(self->bounds));
 
 	data = gfc_allocate_array(sizeof(PlayerEntityData), 1);
 	if (data)
@@ -79,7 +76,6 @@ Entity* player_new(GFC_Vector3D position) {
 
 		data->reduced_gravity = 0;
 	}
-	gfc_line_cpy(self->name, "Player");
 	self->data = data;
 	the_player = self;
 	return self;
@@ -307,7 +303,7 @@ int player_update(Entity* self)
 				speed_soft_cap = PLAYER_GROUND_SPEED_SOFT_CAP * data->max_speed_scale;
 			}
 		}
-		
+
 		data->jumps_remaining = data->max_air_jumps;
 		data->dashes_remaining = data->max_air_dashes;
 	}
@@ -378,21 +374,20 @@ int player_update(Entity* self)
 	self->velocity.x *= friction_multiplier;
 	self->velocity.y *= friction_multiplier;
 
-	if (fabsf(self->velocity.x) < PLAYER_VELOCITY_EPSILON)
-	{
-		self->velocity.x = 0;
-	}
-	if (fabsf(self->velocity.y) < PLAYER_VELOCITY_EPSILON)
-	{
-		self->velocity.y = 0;
-	}
-	
 	//2. apply acceleration for wish_direction
 	if (gfc_vector3d_is_zero(data->wish_direction))
 	{
 		//if no wasd held, dont increase velocity
+		if (fabsf(self->velocity.x) < PLAYER_VELOCITY_EPSILON)
+		{
+			self->velocity.x = 0;
+		}
+		if (fabsf(self->velocity.y) < PLAYER_VELOCITY_EPSILON)
+		{
+			self->velocity.y = 0;
+		}
 	}
-	else 
+	else
 	{
 		//wasd is held
 		if (data->movement_state == PMS_Sliding && self->grounded)
@@ -428,7 +423,7 @@ int player_update(Entity* self)
 		{
 			self->velocity.z -= PLAYER_GRAVITY * scaled_delta_time;
 		}
-		
+
 	}
 
 	//3.5 jump
@@ -458,7 +453,7 @@ int player_update(Entity* self)
 
 	//do any bounds checks with other entities
 	entity_collide_all(self);
-	
+
 	//snap the player to the level only if they're not moving upwards and if they're not already grounded (so we dont snap through entities)
 	if (self->velocity.z <= 0 && !self->grounded)
 	{
@@ -483,7 +478,7 @@ int player_update(Entity* self)
 
 	//then check against world bounds
 	bitmask = entity_level_bounds_enforce(self);
-	
+
 	current_speed = (self->velocity.x * self->velocity.x) + (self->velocity.y * self->velocity.y);
 	if (data->movement_state == PMS_Sliding)
 	{
@@ -504,6 +499,10 @@ int player_update(Entity* self)
 	self->rotation.z = data->cameraRotation.x + GFC_PI;
 
 	player_sync_camera(self);
+
+	//do player animations
+	player_animate(self);
+
 	return 1;
 }
 
@@ -669,4 +668,41 @@ float player_get_max_stamina()
 	data = (PlayerEntityData*) the_player->data;
 
 	return data->max_stamina;
+}
+
+int player_is_stopped(Entity* self)
+{
+	PlayerEntityData* data;
+	if (!self)
+	{
+		return 0;
+	}
+	if (!self->data)
+	{
+		return 0;
+	}
+
+	data = (PlayerEntityData*)self->data;
+
+	if (gfc_vector3d_is_zero(data->wish_direction) && fabsf(self->velocity.x) < PLAYER_VELOCITY_EPSILON && fabsf(self->velocity.y) < PLAYER_VELOCITY_EPSILON)
+	{
+		return 1;
+	}
+
+	return 0;
+}
+
+
+//animations: (make these state based eventually, have more states (walking, stopped, running, etc.)
+void player_animate(Entity* self)
+{
+	if (!self)
+	{
+		return;
+	}
+
+	if (!player_is_stopped(self) || self->animation_frame_current_index != 0)
+	{
+		entity_step_animation(self);
+	}
 }

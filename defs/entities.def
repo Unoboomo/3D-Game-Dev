@@ -1,6 +1,24 @@
 {
   "entities": [
     {
+      "name": "Player",
+      "model": "models/steve/steve.model",
+      "bounds": {
+        "m": [ -2, -2, -0 ],
+        "s": [ 4, 4, 8 ]
+      },
+      "animation_frame_list": [
+        "models/steve/steve_stand.model",
+        "models/steve/steve_walk_left.model",
+        "models/steve/steve_stand.model",
+        "models/steve/steve_walk_right.model"
+      ],
+      "game_frames_per_animation_frame": 8,
+      "description": "the player",
+      "team": "player",
+      "scale": [ 2, 2, 2 ]
+    },
+    {
       "name": "Cube1",
       "model": "models/primitives/unit_cube.model",
       "bounds": {

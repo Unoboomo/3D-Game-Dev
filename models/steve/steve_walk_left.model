@@ -1,0 +1,6 @@
+{
+  "model": {
+    "obj": "models/steve/steve_walk_left.obj",
+    "texture": "models/steve/steve.png"
+  }
+}

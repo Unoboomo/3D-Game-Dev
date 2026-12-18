@@ -32,7 +32,7 @@
 extern int __DEBUG;
 
 static int _done = 0;
-static Uint32 frame_delay = 16;
+static Uint32 frame_delay = 4;
 static float fps = 0;
 
 typedef enum

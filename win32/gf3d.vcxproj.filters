@@ -673,6 +673,15 @@
     <None Include="..\models\primitives\unit_cube.model">
       <Filter>models\primitives</Filter>
     </None>
+    <None Include="..\models\steve\steve_stand.model">
+      <Filter>models\steve</Filter>
+    </None>
+    <None Include="..\models\steve\steve_walk_left.model">
+      <Filter>models\steve</Filter>
+    </None>
+    <None Include="..\models\steve\steve_walk_right.model">
+      <Filter>models\steve</Filter>
+    </None>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="..\gfc\src\physfs_version.rc">
@@ -712,6 +721,15 @@
     </Object>
     <Object Include="..\models\primitives\unit_cube.obj">
       <Filter>models\primitives</Filter>
+    </Object>
+    <Object Include="..\models\steve\steve_stand.obj">
+      <Filter>models\steve</Filter>
+    </Object>
+    <Object Include="..\models\steve\steve_walk_left.obj">
+      <Filter>models\steve</Filter>
+    </Object>
+    <Object Include="..\models\steve\steve_walk_right.obj">
+      <Filter>models\steve</Filter>
     </Object>
   </ItemGroup>
   <ItemGroup>

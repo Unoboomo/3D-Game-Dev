@@ -7,8 +7,12 @@
 #include "level.h"
 #include "item.h"
 #include "world.h"
+#include "time.h"
 
 #include "entity.h"
+
+#define GAME_FRAMES_PER_SECOND 60.0f
+#define GAME_FRAME_DELAY (1.0f / GAME_FRAMES_PER_SECOND)
 
 extern int __DEBUG;
 
@@ -16,13 +20,27 @@ typedef struct
 {
 	Uint32 entity_count;
 	Entity* entity_list;
+	float	animation_timer;
+	int		entity_animate_this_frame;
 }EntitySystem;
 
 static EntitySystem entity_system = { 0 };
 
 void entity_system_close();
 
+void entity_system_run_animation();
+
 Entity* entity_initialize(Uint32 entity_system_index);
+
+void entity_load_animation_frame_list(Entity* self, SJson* animation_frame_list);
+
+void entity_free_animation_frame_list(Entity* self);
+
+/**
+ * @brief check if entities should animate this frame
+ * @return 1 if yes, 0 otherwise
+ */
+int entity_check_animate_this_frame();
 
 void entity_update(Entity* self);
 
@@ -47,7 +65,8 @@ void entity_system_init(Uint32 max_entities)
 		return;
 	}
 	entity_system.entity_count = max_entities;
-
+	entity_system.animation_timer = 0;
+	entity_system.entity_animate_this_frame = 0;
 	if (__DEBUG)slog("entity system initialized");
 	atexit(entity_system_close);
 }
@@ -61,6 +80,17 @@ void entity_system_close()
 	}
 	memset(&entity_system, 0, sizeof(EntitySystem));
 	if (__DEBUG)slog("entity system closed");
+}
+
+void entity_system_run_animation()
+{
+	entity_system.entity_animate_this_frame = 0;
+	entity_system.animation_timer += time_get_scaled_delta();
+	if (entity_system.animation_timer > GAME_FRAME_DELAY)
+	{
+		entity_system.animation_timer -= GAME_FRAME_DELAY;
+		entity_system.entity_animate_this_frame = 1;
+	}
 }
 
 Entity* entity_new()
@@ -87,9 +117,57 @@ Entity* entity_initialize(Uint32 entity_system_index)
 	return &entity_system.entity_list[entity_system_index];
 }
 
+void entity_load_animation_frame_list(Entity* self, SJson* animation_frame_list)
+{
+	int count, i;
+	const char* str;
+	Model* model;
+
+	if (!self)
+	{
+		slog("cannot load animation frame list for nonexistent entity");
+		return;
+	}
+	if (!animation_frame_list)
+	{
+		slog("cannot load animation frame list from nonexistent SJson list");
+		return;
+	}
+	count = sj_array_get_count(animation_frame_list);
+	if (count <= 0)
+	{
+		slog("cannot load 0 length animation frame list");
+		return;
+	}
+	self->animation_frame_list = gfc_list_new();
+	if (!self->animation_frame_list)
+	{
+		slog("failed to create animation frame list for entity %s", self->name);
+		return;
+	}
+
+	for (i = 0; i < count; i++)
+	{
+		str = sj_get_string_value(sj_array_get_nth(animation_frame_list, i));
+		if (str)
+		{
+			model = model_load(str);
+			if (!model)
+			{
+				slog("failed to load animation frame %d for entity %s", i, self->name);
+			}
+			else
+			{
+				gfc_list_append(self->animation_frame_list, model);
+			}
+		}
+	}
+}
+
 Entity* entity_spawn_from_def(const char* entityName, GFC_Vector3D position)
 {
 	const char* str;
+	SJson* list;
 	SJson* entityDef;
 	Entity* self;
 	GFC_Color color_mod;
@@ -121,9 +199,22 @@ Entity* entity_spawn_from_def(const char* entityName, GFC_Vector3D position)
 			return NULL;
 		}
 	}
+
 	str = sj_object_get_string(entityDef, "name");
 	if (str) {
 		gfc_line_cpy(self->name, str);
+	}
+
+	list = sj_object_get_value(entityDef, "animation_frame_list");
+	if (list)
+	{
+		entity_load_animation_frame_list(self, list);
+		self->animation_frame_current_index = 0;
+	}
+
+	if (!sj_object_get_int(entityDef, "game_frames_per_animation_frame", &self->game_frames_per_animation_frame))
+	{
+		self->game_frames_per_animation_frame = 10;
 	}
 
 	self->bounds = gfc_box_from_config(sj_object_get_value(entityDef, "bounds"));
@@ -148,10 +239,36 @@ Entity* entity_spawn_from_def(const char* entityName, GFC_Vector3D position)
 
 	color_mod = sj_object_get_color(entityDef, "color");
 	self->color_mod = color_mod;
+
+	self->game_frame_count = 0;
 	
 	self->position = position;
 
 	return self;
+}
+
+void entity_free_animation_frame_list(Entity* self)
+{
+	int i, c;
+	Model* model;
+	if (!self)
+	{
+		return;
+	}
+	if (self->animation_frame_list)
+	{
+		c = gfc_list_get_count(self->animation_frame_list);
+		for (i = 0; i < c; i++)
+		{
+			model = gfc_list_get_nth(self->animation_frame_list, i);
+			if (!model)
+			{
+				continue;
+			}
+			model_free(model);
+		}
+		gfc_list_delete(self->animation_frame_list);
+	}
 }
 
 void entity_free(Entity* self)
@@ -175,7 +292,48 @@ void entity_free(Entity* self)
 	{
 		model_free(self->model);
 	}
+	if (self->animation_frame_list)
+	{
+		entity_free_animation_frame_list(self);
+	}
 	memset(self, 0, sizeof(Entity));
+}
+
+int entity_check_animate_this_frame()
+{
+	return entity_system.entity_animate_this_frame;
+}
+
+void entity_step_animation(Entity* self)
+{
+	int count;
+
+	if (!self)
+	{
+		return;
+	}
+	if (!self->animation_frame_list)
+	{
+		return;
+	}
+
+	count = gfc_list_get_count(self->animation_frame_list);
+	if (count <= 0 || self->game_frames_per_animation_frame <= 0)
+	{
+		return;
+	}
+	
+	if (!entity_check_animate_this_frame())
+	{
+		return;
+	}
+
+	self->game_frame_count++;
+	if (self->game_frame_count >= self->game_frames_per_animation_frame)
+	{
+		self->game_frame_count = 0;
+		self->animation_frame_current_index = (self->animation_frame_current_index + 1) % count;
+	}
 }
 
 void entity_update(Entity* self)
@@ -198,6 +356,9 @@ void entity_update(Entity* self)
 		}
 	}
 	//generic updating goes here
+
+	//generic idle animation, entity specific animation in entity update function
+	entity_step_animation(self);
 }
 
 void entity_think(Entity* self)
@@ -224,6 +385,7 @@ void entity_think(Entity* self)
 
 void entity_queue_render(Entity* self)
 {
+	Model* model = NULL;
 	if (!self)
 	{
 		slog("cannot update an entity that doesnt exist");
@@ -241,9 +403,16 @@ void entity_queue_render(Entity* self)
 			return;
 		}
 	}
-
+	if (self->animation_frame_list)
+	{
+		model = gfc_list_get_nth(self->animation_frame_list, self->animation_frame_current_index);
+	}
+	if (!model)
+	{
+		model = self->model;
+	}
 	gfc_matrix4_from_vectors(self->mat, self->position, self->rotation, self->scale);
-	model_queue_render(self->model, self->mat, self->color_mod);
+	model_queue_render(model, self->mat, self->color_mod);
 }
 
 void entity_system_free_all() 
@@ -272,6 +441,8 @@ void entity_system_update_all()
 		slog("cannot update entities from nonexistent entity_system.entity_list");
 		return;
 	}
+
+	entity_system_run_animation();
 
 	for (i = 0; i < entity_system.entity_count; i++)
 	{

@@ -41,6 +41,11 @@ typedef struct Entity_s
 
 	Model *model;								//graphical representation of the entity
 
+	GFC_List		*animation_frame_list;
+	int				animation_frame_current_index;
+	int				game_frames_per_animation_frame;
+	int				game_frame_count;
+
 	GFC_Box			bounds;
 	GFC_Vector3D	position;					//the position of the entity in space (the entity is centered on this point)
 	GFC_Vector3D	velocity;					//how fast the entity is moving
@@ -175,7 +180,10 @@ void entity_collide_all(Entity* self);
 */
 Entity* entity_spawn_from_def(const char* entityName, GFC_Vector3D position);
 
-
+/**
+ * @brief step the animations of an entity, depending if they should animate this frame
+ */
+void entity_step_animation(Entity* self);
 
 
 
