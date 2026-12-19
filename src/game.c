@@ -293,8 +293,8 @@ void game_start()
     entity_spawn_from_def("Max Speed Upgrade", gfc_vector3d(-175, 100, 0));
 
     //lights
-    white_light = light_new(gfc_vector4d(0, 0, 50, 1), gfc_vector4d(1, 1, 1, 1), 10, 150);
-    rainbow_light = light_new(gfc_vector4d(0, -100, 50, 1), gfc_vector4d(1, 0, 0, 1), 10, 150);
+    white_light = light_new(gfc_vector4d(0, 0, 50, 1), gfc_vector4d(1, 1, 1, 1), 30, 150);
+    rainbow_light = light_new(gfc_vector4d(0, -100, 50, 1), gfc_vector4d(1, 0, 0, 1), 30, 150);
 
     game_set_state(GAME_PLAYING);
 

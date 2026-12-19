@@ -102,7 +102,7 @@ void model_manager_init(Uint32 max_models)
         gf3d_mesh_get_bind_description(),
         gf3d_mesh_get_attribute_descriptions(NULL),
         count,
-        sizeof(ModelUBO),
+        sizeof(TheUBO),
         VK_INDEX_TYPE_UINT32
     );
 
@@ -344,8 +344,8 @@ TheUBO model_get_TheUBO(GFC_Matrix4 modelMat, GFC_Color colorMod)
 
 void model_queue_render_sky(Model* model, GFC_Matrix4 mat, GFC_Color colorMod)
 {
-    ModelUBO ubo;
-    ubo = model_get_ModelUBO(mat, colorMod);
+    TheUBO ubo;
+    ubo = model_get_TheUBO(mat, colorMod);
     slog_sync();
 
     gf3d_mesh_queue_render(model->mesh, model_manager.sky_pipe, &ubo, model->texture);

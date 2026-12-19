@@ -1,12 +1,31 @@
 #version 450
 #extension GL_ARB_separate_shader_objects : enable
 
+#define MAX_LIGHTS 16
+
+struct ModelUBO
+{
+    mat4        model;
+    mat4        view;
+    mat4        proj;
+    vec4        color;
+};
+
+struct LightUBO
+{
+    vec4        lightPosition;
+    vec4        lightColor;
+
+    float       lightIntensity;
+    float       lightRadius;
+    int         inUse;
+    int         padding;
+};
+
 layout(binding = 0) uniform UniformBufferObject
 {
-    mat4    model;
-    mat4    view;
-    mat4    proj;
-    vec4    color;
+    ModelUBO    modelUBO;
+    LightUBO    light[MAX_LIGHTS];
 } ubo;
 
 out gl_PerVertex
@@ -22,11 +41,12 @@ layout(location = 2) in vec2 inUV;
 layout(location = 0) out vec2 outUV;
 layout(location = 1) out vec4 outNormal;
 layout(location = 2) out vec4 outColorMod;
+layout(location = 3) out vec4 outPosition;
 
 
 void main()
 {
-    mat4 view = ubo.view;
+    mat4 view = ubo.modelUBO.view;
     outUV = inUV;
     outNormal = vec4(inNormal,0);
     view[0][3] = 0;
@@ -35,6 +55,7 @@ void main()
     view[3][0] = 0;
     view[3][1] = 0;
     view[3][2] = 0;
-    outColorMod = ubo.color;
-    gl_Position = ubo.proj * view * ubo.model * vec4(inPosition,1.0);
+    outColorMod = ubo.modelUBO.color;
+    outPosition = ubo.modelUBO.model * vec4(inPosition,1.0);
+    gl_Position = ubo.modelUBO.proj * view * ubo.modelUBO.model * vec4(inPosition,1.0);
 }
