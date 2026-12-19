@@ -4,8 +4,8 @@
 		"terrain": "models/ground/ground.model",
 		"music": "sounds/music/Scourge of The Universe.mp3",
 		"bounds": {
-			"m": [ -200, -200, -50 ],
-			"s": [ 400, 400, 400 ]
+			"m": [ -300, -300, -50 ],
+			"s": [ 600, 600, 400 ]
 		}
 	}
 }

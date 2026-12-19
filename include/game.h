@@ -41,6 +41,10 @@ void game_resume_from_paused();
 
 void game_end();
 
+void game_to_win_screen();
+
+void game_to_lose_screen();
+
 void game_restart();
 
 void game_exit();

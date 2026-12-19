@@ -6,12 +6,15 @@
 #include "player.h"
 #include "item.h"
 #include "sound.h"
+#include "game.h"
 
 #include "world.h"
 
 void world_bounce_pad_touch(Entity* self, Entity* other, Uint8 collision_bitmask, GFC_Vector3D min_translation_vec);
 void world_reduced_gravity_field_touch(Entity* self, Entity* other, Uint8 collision_bitmask, GFC_Vector3D min_translation_vec);
 void world_breakable_wall_touch(Entity* self, Entity* other, Uint8 collision_bitmask, GFC_Vector3D min_translation_vec);
+void world_goal_zone_touch(Entity* self, Entity* other, Uint8 collision_bitmask, GFC_Vector3D min_translation_vec);
+void world_kill_zone_touch(Entity* self, Entity* other, Uint8 collision_bitmask, GFC_Vector3D min_translation_vec);
 
 
 void* world_get_touch_function_by_name(GFC_TextLine name)
@@ -32,6 +35,14 @@ void* world_get_touch_function_by_name(GFC_TextLine name)
 	if (gfc_strlcmp(name, "Breakable Wall") == 0)
 	{
 		return world_breakable_wall_touch;
+	}
+	if (gfc_strlcmp(name, "Goal Zone") == 0)
+	{
+		return world_goal_zone_touch;
+	}
+	if (gfc_strlcmp(name, "Kill Zone") == 0)
+	{
+		return world_kill_zone_touch;
 	}
 	else
 	{
@@ -110,5 +121,31 @@ void world_breakable_wall_touch(Entity* self, Entity* other, Uint8 collision_bit
 		entity_free(self);
 
 		return;
+	}
+}
+
+void world_goal_zone_touch(Entity* self, Entity* other, Uint8 collision_bitmask, GFC_Vector3D min_translation_vec)
+{
+	if (!self || !other)
+	{
+		return;
+	}
+
+	if (entity_check_team(other, ETT_player))
+	{
+		game_set_state(GAME_WON);
+	}
+}
+
+void world_kill_zone_touch(Entity* self, Entity* other, Uint8 collision_bitmask, GFC_Vector3D min_translation_vec)
+{
+	if (!self || !other)
+	{
+		return;
+	}
+
+	if (entity_check_team(other, ETT_player))
+	{
+		game_set_state(GAME_LOST);
 	}
 }

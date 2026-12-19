@@ -123,6 +123,24 @@ int main(int argc,char *argv[])
             entity_system_update_all();
             delta_time += time_get_scaled_delta();
             demo_update_lights(white_light, rainbow_light, delta_time);
+
+            if (gfc_input_command_pressed("yes")) 
+            {
+                game_set_state(GAME_WON);
+            }
+            if (gfc_input_command_pressed("no"))  
+            {
+                game_set_state(GAME_LOST);
+            }
+
+            if (game_get_state() == GAME_WON) 
+            {
+                game_to_win_screen();
+            }
+            if (game_get_state() == GAME_LOST) 
+            {
+                game_to_lose_screen();
+            }
         }
 
         gf3d_vgraphics_render_start();
@@ -140,9 +158,17 @@ int main(int argc,char *argv[])
                 
                 if (game_get_state() == GAME_PAUSED)
                 {
-                    gf2d_font_draw_line_tag("Game is paused", FT_H1, GFC_COLOR_RED, gfc_vector2d(50, 50));
+                    gf2d_font_draw_line_tag("Game is paused", FT_H1, GFC_COLOR_WHITE, gfc_vector2d(50, 50));
                 }
-                //gf2d_font_draw_line_tag("ALT+F4 to exit",FT_H1,GFC_COLOR_WHITE, gfc_vector2d(10,10));
+
+                if (game_get_state() == GAME_WON)
+                {
+                    gf2d_font_draw_line_tag("You Win", FT_H1, GFC_COLOR_GREEN, gfc_vector2d(400, 200));
+                }
+                if (game_get_state() == GAME_LOST)
+                {
+                    gf2d_font_draw_line_tag("You Died", FT_H1, GFC_COLOR_RED, gfc_vector2d(400, 200));
+                }
 
                 //draw hud
                 if (game_get_state() == GAME_PLAYING)
@@ -256,7 +282,8 @@ void game_start()
     entity_spawn_from_def("Bounce Pad", gfc_vector3d(180, -150, 0));
     entity_spawn_from_def("Reduced Gravity Field", gfc_vector3d(-175, 175, 0));
     entity_spawn_from_def("Breakable Wall", gfc_vector3d(-150, 150, 0));
-
+    entity_spawn_from_def("Goal Zone", gfc_vector3d(250, -250, 0));
+    entity_spawn_from_def("Kill Zone", gfc_vector3d(-250, -250, 0));
     //upgrades
     entity_spawn_from_def("Max Jump Upgrade", gfc_vector3d(-175, 0, 0));
     entity_spawn_from_def("Max Dash Upgrade", gfc_vector3d(-175, 20, 0));
@@ -306,6 +333,22 @@ void game_end()
     delta_time = 0;
     
     game_to_title_screen();
+}
+
+void game_to_win_screen()
+{
+    widget_system_clear_all();
+    widget_new("restart", 400, 300, "Play Again", game_restart);
+    widget_new("menu", 400, 350, "Exit to Title", game_end);
+    widget_new("exit", 400, 400, "Exit to Desktop", game_exit);
+}
+
+void game_to_lose_screen()
+{
+    widget_system_clear_all();
+    widget_new("restart", 400, 300, "Try Again", game_restart);
+    widget_new("menu", 400, 350, "Exit to Title", game_end);
+    widget_new("exit", 400, 400, "Exit to Desktop", game_exit);
 }
 
 void game_restart()
