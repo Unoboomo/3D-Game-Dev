@@ -572,6 +572,9 @@
     <ClInclude Include="..\include\sound.h">
       <Filter>Header Files\game</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\game.h">
+      <Filter>Header Files\game</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="..\config\audio.cfg">
@@ -778,6 +781,21 @@
     </Media>
     <Media Include="..\sounds\music\Scourge of The Universe.mp3">
       <Filter>sounds\music</Filter>
+    </Media>
+    <Media Include="..\sounds\sfx\boing.wav">
+      <Filter>sounds\sfx</Filter>
+    </Media>
+    <Media Include="..\sounds\sfx\dash.wav">
+      <Filter>sounds\sfx</Filter>
+    </Media>
+    <Media Include="..\sounds\sfx\hurt.wav">
+      <Filter>sounds\sfx</Filter>
+    </Media>
+    <Media Include="..\sounds\sfx\jump.wav">
+      <Filter>sounds\sfx</Filter>
+    </Media>
+    <Media Include="..\sounds\sfx\pickup.wav">
+      <Filter>sounds\sfx</Filter>
     </Media>
   </ItemGroup>
 </Project>

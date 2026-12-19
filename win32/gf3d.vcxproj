@@ -214,6 +214,7 @@
     <ClInclude Include="..\gfc\simple_json\include\simple_json_value.h" />
     <ClInclude Include="..\gfc\simple_logger\include\simple_logger.h" />
     <ClInclude Include="..\include\entity.h" />
+    <ClInclude Include="..\include\game.h" />
     <ClInclude Include="..\include\gf2d_actor.h" />
     <ClInclude Include="..\include\gf2d_camera.h" />
     <ClInclude Include="..\include\gf2d_font.h" />
@@ -396,6 +397,11 @@
   <ItemGroup>
     <Media Include="..\sounds\music\Scourge of The Universe (Eulogy for the ego).mp3" />
     <Media Include="..\sounds\music\Scourge of The Universe.mp3" />
+    <Media Include="..\sounds\sfx\boing.wav" />
+    <Media Include="..\sounds\sfx\dash.wav" />
+    <Media Include="..\sounds\sfx\hurt.wav" />
+    <Media Include="..\sounds\sfx\jump.wav" />
+    <Media Include="..\sounds\sfx\pickup.wav" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

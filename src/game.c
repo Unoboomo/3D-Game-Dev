@@ -31,52 +31,36 @@
 #include "light.h"
 #include "sound.h"
 
+#include "game.h"
+
 extern int __DEBUG;
 
 static int _done = 0;
 static Uint32 frame_delay = 4;
 static float fps = 0;
 
-typedef enum
-{
-    GAME_PAUSED = 0,
-    GAME_PLAYING = 1,
-}GameState;
-
 void parse_arguments(int argc,char *argv[]);
 void game_frame_delay();
-/**
- * @brief pauses the game state
- * @return a paused GameState
- * 
- * WARNING: only call during game init
- */
-GameState game_pause();
-/**
- * @brief plays the game state
- * @return a paused GameState
- * 
- * WARNING: only call after game init
- */
-GameState game_play();
-
-
-void exitGame()
-{
-    _done = 1;
-}
 
 void demo_update_lights(LightUBO* white_light, LightUBO* rainbow_light, float delta_time);
 
+
+typedef struct
+{
+    GameState state;
+}GameSystem;
+
+static GameSystem game_system = { 0 };
+
+static  LightUBO* white_light;
+static  LightUBO* rainbow_light;
 int main(int argc,char *argv[])
 {
     //local variables
     Level* level;
     //Sprite *bg;
-    GameState game_state;
     GFC_TextLine stamina_tracker;
-    LightUBO* white_light;
-    LightUBO* rainbow_light;
+
     float delta_time = 0;
 
     //initializtion    
@@ -107,33 +91,12 @@ int main(int argc,char *argv[])
     //bg = gf2d_sprite_load_image("images/bg_flat.png");
     gf2d_mouse_load("actors/mouse.actor");
     level = level_load_from_file("levels/test_level.level");
-    player_new(gfc_vector3d(0, 0, 50));
 
-    entity_spawn_from_def("Cube1", gfc_vector3d(180, -180, 0));
-    entity_spawn_from_def("Cube1", gfc_vector3d(180, -170, 10));
-    entity_spawn_from_def("Wall1", gfc_vector3d(0, -190, 0));
+    
+    game_start();
+    game_end();
+    game_start();
 
-    //world interactibles
-    entity_spawn_from_def("Jump Refresh", gfc_vector3d(190, 190, 20));
-    entity_spawn_from_def("Dash Refresh", gfc_vector3d(170, 190, 20));
-    entity_spawn_from_def("Bounce Pad", gfc_vector3d(180, -150, 0));
-    entity_spawn_from_def("Reduced Gravity Field", gfc_vector3d(-175, 175, 0));
-    entity_spawn_from_def("Breakable Wall", gfc_vector3d(-150, 150, 0));
-
-    //upgrades
-    entity_spawn_from_def("Max Jump Upgrade", gfc_vector3d(-175, 0, 0));
-    entity_spawn_from_def("Max Dash Upgrade", gfc_vector3d(-175, 20, 0));
-    entity_spawn_from_def("Max Stamina Upgrade", gfc_vector3d(-175, 40, 0));
-    entity_spawn_from_def("Stamina Recovery Upgrade", gfc_vector3d(-175, 60, 0));
-    entity_spawn_from_def("Air Control Upgrade", gfc_vector3d(-175, 80, 0));
-    entity_spawn_from_def("Max Speed Upgrade", gfc_vector3d(-175, 100, 0));
-
-    //lights
-    white_light = light_new(gfc_vector4d(0, 0, 50, 1), gfc_vector4d(1, 1, 1, 1), 10, 150);
-    rainbow_light = light_new(gfc_vector4d(0, -100, 50, 1), gfc_vector4d(1, 0, 0, 1), 10, 150);
-
-
-    game_state = game_play();
     // main game loop    
     while(!_done)
     {
@@ -141,13 +104,13 @@ int main(int argc,char *argv[])
         gfc_input_update();
         if (gfc_input_command_pressed("cancel"))
         {
-            if (game_state == GAME_PLAYING)
+            if (game_get_state() == GAME_PLAYING)
             {
-                game_state = game_pause();
+                game_set_state(GAME_PAUSED);
             }
-            else
+            else if (game_get_state() == GAME_PAUSED)
             {
-                game_state = game_play();
+                game_set_state(GAME_PLAYING);
             }
         }
 
@@ -155,7 +118,7 @@ int main(int argc,char *argv[])
         gf2d_font_update();
         //camera updates
 
-        if (game_state == GAME_PLAYING)
+        if (game_get_state() == GAME_PLAYING)
         {
             entity_system_think_all();
             entity_system_update_all();
@@ -171,17 +134,25 @@ int main(int argc,char *argv[])
                 //get rid of the background image
                 //gf2d_sprite_draw_image(bg,gfc_vector2d(0,0));
                 
-                if (game_state == GAME_PAUSED)
+                if (game_get_state() == GAME_PAUSED)
                 {
                     gf2d_font_draw_line_tag("Game is paused", FT_H1, GFC_COLOR_RED, gfc_vector2d(50, 50));
                 }
                 gf2d_font_draw_line_tag("ALT+F4 to exit",FT_H1,GFC_COLOR_WHITE, gfc_vector2d(10,10));
 
-                gfc_line_sprintf(stamina_tracker, "Stamina: %.0f / %.0f", player_get_current_stamina(), player_get_max_stamina());
-                gf2d_font_draw_line_tag(stamina_tracker, FT_H1, GFC_COLOR_MAGENTA, gfc_vector2d(700, 10));
+                //draw hud
+                if (game_get_state() == GAME_PLAYING)
+                {
+                    gfc_line_sprintf(stamina_tracker, "Stamina: %.0f / %.0f", player_get_current_stamina(), player_get_max_stamina());
+                    gf2d_font_draw_line_tag(stamina_tracker, FT_H1, GFC_COLOR_MAGENTA, gfc_vector2d(700, 10));
+                }
+
                 gf2d_mouse_draw();
         gf3d_vgraphics_render_end();
-        if (gfc_input_command_down("exit"))_done = 1; // exit condition
+        if (gfc_input_command_down("exit"))
+        {
+            game_exit();
+        }
         game_frame_delay();
     }    
     vkDeviceWaitIdle(gf3d_vgraphics_get_default_logical_device());    
@@ -224,7 +195,94 @@ void game_frame_delay()
 //     slog("fps: %f",fps);
 }
 
-GameState game_pause()
+void game_set_state(GameState state)
+{
+    switch (state)
+    {
+        case GAME_TITLE:
+            game_pause();
+            break;
+        case GAME_PLAYING:
+            game_play();
+            break;
+        case GAME_PAUSED:
+            game_pause();
+            break;
+        case GAME_WON:
+            game_pause();
+            break;
+        case GAME_LOST:
+            game_pause();
+            break;
+        default:
+            slog("attempting to set game to invalid state");
+            return;
+    }
+    game_system.state = state;
+}
+
+GameState game_get_state()
+{
+    return game_system.state;
+}
+
+void game_start()
+{
+    player_new(gfc_vector3d(0, 0, 50));
+
+    entity_spawn_from_def("Cube1", gfc_vector3d(180, -180, 0));
+    entity_spawn_from_def("Cube1", gfc_vector3d(180, -170, 10));
+    entity_spawn_from_def("Wall1", gfc_vector3d(0, -190, 0));
+
+    //world interactibles
+    entity_spawn_from_def("Jump Refresh", gfc_vector3d(190, 190, 20));
+    entity_spawn_from_def("Dash Refresh", gfc_vector3d(170, 190, 20));
+    entity_spawn_from_def("Bounce Pad", gfc_vector3d(180, -150, 0));
+    entity_spawn_from_def("Reduced Gravity Field", gfc_vector3d(-175, 175, 0));
+    entity_spawn_from_def("Breakable Wall", gfc_vector3d(-150, 150, 0));
+
+    //upgrades
+    entity_spawn_from_def("Max Jump Upgrade", gfc_vector3d(-175, 0, 0));
+    entity_spawn_from_def("Max Dash Upgrade", gfc_vector3d(-175, 20, 0));
+    entity_spawn_from_def("Max Stamina Upgrade", gfc_vector3d(-175, 40, 0));
+    entity_spawn_from_def("Stamina Recovery Upgrade", gfc_vector3d(-175, 60, 0));
+    entity_spawn_from_def("Air Control Upgrade", gfc_vector3d(-175, 80, 0));
+    entity_spawn_from_def("Max Speed Upgrade", gfc_vector3d(-175, 100, 0));
+
+    //lights
+    white_light = light_new(gfc_vector4d(0, 0, 50, 1), gfc_vector4d(1, 1, 1, 1), 10, 150);
+    rainbow_light = light_new(gfc_vector4d(0, -100, 50, 1), gfc_vector4d(1, 0, 0, 1), 10, 150);
+
+    game_set_state(GAME_PLAYING);
+
+}
+
+void game_end()
+{
+    entity_system_free_all();
+    light_free(white_light);
+    light_free(rainbow_light);
+    white_light = NULL;
+    rainbow_light = NULL;
+
+    game_set_state(GAME_TITLE);
+}
+
+void game_exit()
+{
+    _done = 1;
+}
+
+void game_play()
+{
+    SDL_SetWindowGrab(gf3d_vgraphics_get_window(), SDL_TRUE);
+    SDL_SetRelativeMouseMode(SDL_TRUE);
+    gf2d_mouse_hide();
+    SDL_GetRelativeMouseState(NULL, NULL);
+    return;
+}
+
+void game_pause()
 {
     int width, height;
     SDL_Window* win = gf3d_vgraphics_get_window();
@@ -234,16 +292,7 @@ GameState game_pause()
     SDL_WarpMouseInWindow(win, width / 2, height / 2);
     gf2d_mouse_update();
     gf2d_mouse_show();
-    return GAME_PAUSED;
-}
-
-GameState game_play()
-{
-    SDL_SetWindowGrab(gf3d_vgraphics_get_window(), SDL_TRUE);
-    SDL_SetRelativeMouseMode(SDL_TRUE);
-    gf2d_mouse_hide();
-    SDL_GetRelativeMouseState(NULL, NULL);
-    return GAME_PLAYING;
+    return;
 }
 
 void demo_update_lights(LightUBO* white_light, LightUBO* rainbow_light, float delta_time)
