@@ -4,7 +4,7 @@
 #define MAX_LIGHTS 16
 #define AMBIENT_STRENGTH 0.1
 #define SPECULAR_STRENGTH 0.5
-#define BASE_AMBIENT 0.3
+#define BASE_AMBIENT 0.4
 #define SHININESS 32
 
 struct ModelUBO

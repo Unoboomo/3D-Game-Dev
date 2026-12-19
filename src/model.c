@@ -331,13 +331,14 @@ ModelUBO model_get_ModelUBO(GFC_Matrix4 modelMat, GFC_Color colorMod)
 TheUBO model_get_TheUBO(GFC_Matrix4 modelMat, GFC_Color colorMod)
 {
     TheUBO ubo = { 0 };
+    LightUBO* lights = light_get_LightUBO_list();
     ubo.modelUBO = model_get_ModelUBO(modelMat, colorMod);
 
-    ubo.light[0].lightPosition = gfc_vector4d(0, 0, 70, 1);
-    ubo.light[0].lightColor = gfc_vector4d(1, 1, 0.9, 1);
-    ubo.light[0].lightIntensity = 10;
-    ubo.light[0].lightRadius = 150;
-    ubo.light[0].inUse = 1;
+    if (lights)
+    {
+        memcpy(ubo.light, lights, sizeof(ubo.light));
+    }
+
     return ubo;
 }
 

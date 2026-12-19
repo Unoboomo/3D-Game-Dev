@@ -34,6 +34,7 @@
 #include "gf3d_mesh.h"
 
 #include "model.h"
+#include "light.h"
 
 typedef struct
 {
@@ -202,6 +203,7 @@ void gf3d_vgraphics_init(const char *config)
     gf3d_vgraphics.enable_2d = 1;
     model_manager_init(1024);
     gf2d_sprite_manager_init(1024);
+    light_system_init(MAX_LIGHTS);
     renderPipe = model_get_pipeline();
 
     gf3d_swapchain_create_depth_image();

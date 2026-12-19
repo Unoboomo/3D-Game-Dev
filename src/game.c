@@ -28,6 +28,7 @@
 #include "level.h"
 #include "time.h"
 #include "mouse.h"
+#include "light.h"
 
 extern int __DEBUG;
 
@@ -64,6 +65,7 @@ void exitGame()
     _done = 1;
 }
 
+void demo_update_lights(LightUBO* white_light, LightUBO* rainbow_light, float delta_time);
 
 int main(int argc,char *argv[])
 {
@@ -72,6 +74,9 @@ int main(int argc,char *argv[])
     //Sprite *bg;
     GameState game_state;
     GFC_TextLine stamina_tracker;
+    LightUBO* white_light;
+    LightUBO* rainbow_light;
+    float delta_time = 0;
 
     //initializtion    
     parse_arguments(argc,argv);
@@ -121,6 +126,10 @@ int main(int argc,char *argv[])
     entity_spawn_from_def("Air Control Upgrade", gfc_vector3d(-175, 80, 0));
     entity_spawn_from_def("Max Speed Upgrade", gfc_vector3d(-175, 100, 0));
 
+    //lights
+    white_light = light_new(gfc_vector4d(0, 0, 50, 1), gfc_vector4d(1, 1, 1, 1), 10, 150);
+    rainbow_light = light_new(gfc_vector4d(0, -100, 50, 1), gfc_vector4d(1, 0, 0, 1), 10, 150);
+
 
     game_state = game_play();
     // main game loop    
@@ -148,6 +157,8 @@ int main(int argc,char *argv[])
         {
             entity_system_think_all();
             entity_system_update_all();
+            delta_time += time_get_scaled_delta();
+            demo_update_lights(white_light, rainbow_light, delta_time);
         }
 
         gf3d_vgraphics_render_start();
@@ -233,4 +244,18 @@ GameState game_play()
     return GAME_PLAYING;
 }
 
+void demo_update_lights(LightUBO* white_light, LightUBO* rainbow_light, float delta_time)
+{
+    if (white_light)
+    {
+        white_light->lightPosition.x = sinf(delta_time) * 200;
+    }
+
+    if (rainbow_light)
+    {
+        rainbow_light->lightColor.x = sin(delta_time) * 0.5 + 0.5;
+        rainbow_light->lightColor.y = sin(delta_time + (120 * GFC_DEGTORAD)) * 0.5 + 0.5;
+        rainbow_light->lightColor.z = sin(delta_time + (240 * GFC_DEGTORAD)) * 0.5 + 0.5;
+    }
+}
 /*eol@eof*/

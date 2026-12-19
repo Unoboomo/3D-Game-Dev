@@ -2,8 +2,7 @@
 #define __MODEL_H__
 
 #include "gf3d_mesh.h"
-
-#define MAX_LIGHTS 16
+#include "light.h"
 
 //absolute basics of the mesh information sent to the graphics card
 typedef struct
@@ -13,17 +12,6 @@ typedef struct
     GFC_Matrix4     proj;
     GFC_Vector4D    color;
 }ModelUBO;
-
-typedef struct
-{
-    GFC_Vector4D    lightPosition;
-    GFC_Vector4D    lightColor;
-
-    float           lightIntensity;
-    float           lightRadius;
-    int             inUse;
-    int             padding;
-}LightUBO;
 
 typedef struct
 {
