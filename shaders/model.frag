@@ -7,6 +7,14 @@
 #define BASE_AMBIENT 0.4
 #define SHININESS 32
 
+#define FOG_STEP_SIZE 2
+#define FOG_MAX_DISTANCE 400.0
+#define FOG_SCATTERING_DENSITY 0.01
+#define FOG_ABSORPTION_DENSITY 0.003
+#define FOG_COLOR vec3(1.0)
+#define FOG_PHASE_K 0.5
+#define PI 3.141592654
+
 struct ModelUBO
 {
     mat4        model;
@@ -55,6 +63,17 @@ vec3 specular_light_calculate(vec3 lightDirection, vec3 cameraDirection, vec3 no
 
 vec3 point_light_calculate(LightUBO light, vec3 normal, vec3 cameraDirection, vec3 position);
 
+
+float absorption_calculate(float fog_density, float distance_light_traveled);
+
+float phase_calculate_schlick(vec3 lightDirection, vec3 cameraDirection);
+
+float random (vec2 st);
+
+vec3 fog_calculate(vec3 surfaceColor, vec3 position, vec3 cameraPosition);
+
+vec3 scattered_light_calculate(LightUBO light, vec3 cameraDirection, vec3 position);
+
 void main()
 {
     int     i;
@@ -94,6 +113,7 @@ void main()
     }
     
     outColor = vec4(totalLight , 1.0) * surfaceColor;
+    outColor = vec4(fog_calculate(outColor.xyz, position, cameraPosition), outColor.a);
 }
 
 vec3 point_light_calculate(LightUBO light, vec3 normal, vec3 cameraDirection, vec3 position)
@@ -168,4 +188,91 @@ vec3 attenuation_values_calculate(float lightRadius)
     attenuation_values.z = 75.0 / (lightRadius * lightRadius);
     
     return attenuation_values;
+}
+
+float absorption_calculate(float fog_density, float distance_light_traveled)
+{
+    return exp(-distance_light_traveled * fog_density);
+}
+
+float phase_calculate_schlick(vec3 lightDirection, vec3 cameraDirection)
+{
+    float cos_theta;
+    float numerator;
+    float denominator;
+
+    cos_theta = dot(lightDirection, cameraDirection);
+    numerator = 1.0 - FOG_PHASE_K * FOG_PHASE_K;
+    denominator = 4.0 * PI * (1.0 + FOG_PHASE_K * cos_theta) * (1.0 + FOG_PHASE_K * cos_theta);
+    return numerator / denominator;
+}
+
+float random (vec2 st)
+{
+    return fract(sin(dot(st.xy,
+                         vec2(145.0,7.233)))*
+        4274.84205094213454340);
+}
+
+vec3 fog_calculate(vec3 surfaceColor, vec3 position, vec3 cameraPosition)
+{
+    int i;
+    vec3 rayDirection;
+    vec3 cameraDirection;
+    float rayDistance;
+ 
+    vec3 radiance;
+    float transmittance;
+
+    vec3 marchPosition;
+    float marchDistance;
+ 
+    vec3 scatteredLight;
+
+    rayDirection = normalize(position - cameraPosition);
+    cameraDirection = -rayDirection;
+    rayDistance = min(length(position - cameraPosition), FOG_MAX_DISTANCE);
+ 
+    radiance = vec3(0.0);
+    transmittance = 1.0;
+        
+    for (marchDistance = 0.0; marchDistance < rayDistance; marchDistance += FOG_STEP_SIZE)
+    {
+        marchPosition = cameraPosition + rayDirection * (marchDistance + FOG_STEP_SIZE * random(position.xy));
+ 
+        scatteredLight = vec3(0.0);
+        for (i = 0; i < MAX_LIGHTS; i++)
+        {
+            if (ubo.light[i].inUse == 0)
+            {
+                continue;
+            }
+            scatteredLight += scattered_light_calculate(ubo.light[i], cameraDirection, marchPosition);
+        }
+ 
+        transmittance *= absorption_calculate(FOG_ABSORPTION_DENSITY, FOG_STEP_SIZE);
+        radiance += scatteredLight * transmittance * FOG_STEP_SIZE;
+    }
+ 
+    return surfaceColor * transmittance + radiance;
+}
+
+vec3 scattered_light_calculate(LightUBO light, vec3 cameraDirection, vec3 position)
+{
+    vec3 lightDistance;
+    vec3 lightDirection;
+    float distance_to_light;
+    float attenuation;
+    float absorption;
+    vec3 incomingLight;
+
+    lightDistance = light.lightPosition.xyz - position;
+    lightDirection = normalize(lightDistance); 
+    distance_to_light = length(lightDistance);
+    attenuation = attenuation_calculate(distance_to_light, light.lightRadius);
+    
+    absorption = absorption_calculate(FOG_ABSORPTION_DENSITY, distance_to_light);
+    incomingLight = light.lightColor.xyz * light.lightIntensity * attenuation * absorption;
+    
+    return incomingLight * FOG_SCATTERING_DENSITY * FOG_COLOR * phase_calculate_schlick(lightDirection, cameraDirection);
 }
