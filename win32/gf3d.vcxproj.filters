@@ -85,6 +85,9 @@
     <Filter Include="models\steve">
       <UniqueIdentifier>{184fd119-8ce8-47bc-adbd-07e84e11cbf2}</UniqueIdentifier>
     </Filter>
+    <Filter Include="sounds\sfx">
+      <UniqueIdentifier>{0427c1ef-121d-4afd-a8d3-6ed164164534}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\src\gf3d_buffers.c">
@@ -688,6 +691,9 @@
     <None Include="..\models\steve\steve_walk_right.model">
       <Filter>models\steve</Filter>
     </None>
+    <None Include="..\defs\sounds.def">
+      <Filter>defs</Filter>
+    </None>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="..\gfc\src\physfs_version.rc">
@@ -754,5 +760,18 @@
     <Image Include="..\models\steve\steve.png">
       <Filter>models\steve</Filter>
     </Image>
+  </ItemGroup>
+  <ItemGroup>
+    <Text Include="..\sounds\music\Credit.txt">
+      <Filter>sounds\music</Filter>
+    </Text>
+  </ItemGroup>
+  <ItemGroup>
+    <Media Include="..\sounds\music\Scourge of The Universe (Eulogy for the ego).mp3">
+      <Filter>sounds\music</Filter>
+    </Media>
+    <Media Include="..\sounds\music\Scourge of The Universe.mp3">
+      <Filter>sounds\music</Filter>
+    </Media>
   </ItemGroup>
 </Project>

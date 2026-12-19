@@ -2,9 +2,10 @@
 	"level": {
 		"sky": "models/sky/sky.model",
 		"terrain": "models/ground/ground.model",
+		"music": "sounds/music/Scourge of The Universe.mp3",
 		"bounds": {
 			"m": [ -200, -200, -50 ],
-			"s":  [400, 400, 400],
+			"s": [ 400, 400, 400 ]
 		}
 	}
 }

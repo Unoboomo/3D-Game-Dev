@@ -89,7 +89,7 @@ int main(int argc,char *argv[])
     gfc_action_init(1024);
     //gf3d init
     gf3d_vgraphics_init("config/setup.cfg");
-    //gfc_sound_init_config("config/audio.cfg");
+    gfc_sound_init_config("config/audio.cfg");
     gf2d_font_init("config/font.cfg");
     gf2d_actor_init(1000);
     gfc_config_def_load("config/mouse.cfg");

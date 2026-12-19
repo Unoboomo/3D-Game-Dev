@@ -258,6 +258,7 @@
     <None Include="..\config\wireframe_pipeline.cfg" />
     <None Include="..\defs\entities.def" />
     <None Include="..\defs\items.def" />
+    <None Include="..\defs\sounds.def" />
     <None Include="..\gfc\src\Makefile" />
     <None Include="..\levels\test_level.level" />
     <None Include="..\models\cube.json">
@@ -386,6 +387,13 @@
     <Image Include="..\models\steve\steve.png">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
     </Image>
+  </ItemGroup>
+  <ItemGroup>
+    <Text Include="..\sounds\music\Credit.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <Media Include="..\sounds\music\Scourge of The Universe (Eulogy for the ego).mp3" />
+    <Media Include="..\sounds\music\Scourge of The Universe.mp3" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
