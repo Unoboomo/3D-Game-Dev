@@ -29,6 +29,7 @@
 #include "time.h"
 #include "mouse.h"
 #include "light.h"
+#include "sound.h"
 
 extern int __DEBUG;
 
@@ -95,6 +96,7 @@ int main(int argc,char *argv[])
     gfc_config_def_load("config/mouse.cfg");
     gfc_config_def_load("defs/items.def");
     gfc_config_def_load("defs/entities.def");
+    sound_system_init();
     entity_system_init(1000);
     mouse_system_init();
     time_system_init();

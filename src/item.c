@@ -2,6 +2,7 @@
 
 #include "gfc_config_def.h"
 
+#include "sound.h"
 #include "player.h"
 #include "item.h"
 
@@ -118,6 +119,7 @@ void item_touch(Entity* self, Entity* other, Uint8 collision_bitmask, GFC_Vector
 	if (entity_check_team(other, ETT_player))
 	{
 		slog("give player item %s", self->name);
+		sound_play("pickup");
 		entity_free(self);
 		return;
 	}
@@ -141,6 +143,7 @@ void item_jump_refresh_touch(Entity* self, Entity* other, Uint8 collision_bitmas
 
 		data = (PlayerEntityData*)other->data;
 		data->jumps_remaining++;
+		sound_play("pickup");
 		entity_free(self);
 		return;
 	}
@@ -164,6 +167,7 @@ void item_dash_refresh_touch(Entity* self, Entity* other, Uint8 collision_bitmas
 
 		data = (PlayerEntityData*)other->data;
 		data->dashes_remaining++;
+		sound_play("pickup");
 		entity_free(self);
 		return;
 	}
@@ -187,6 +191,7 @@ void item_max_jump_upgrade_touch(Entity* self, Entity* other, Uint8 collision_bi
 
 		data = (PlayerEntityData*)other->data;
 		data->max_air_jumps++;
+		sound_play("pickup");
 		entity_free(self);
 		return;
 	}
@@ -210,6 +215,7 @@ void item_max_dash_upgrade_touch(Entity* self, Entity* other, Uint8 collision_bi
 
 		data = (PlayerEntityData*)other->data;
 		data->max_air_dashes++;
+		sound_play("pickup");
 		entity_free(self);
 		return;
 	}
@@ -233,6 +239,7 @@ void item_max_stamina_upgrade_touch(Entity* self, Entity* other, Uint8 collision
 
 		data = (PlayerEntityData*)other->data;
 		data->max_stamina *= 1.25;
+		sound_play("pickup");
 		entity_free(self);
 		return;
 	}
@@ -256,6 +263,7 @@ void item_stamina_recovery_upgrade_touch(Entity* self, Entity* other, Uint8 coll
 
 		data = (PlayerEntityData*)other->data;
 		data->stamina_recovery_rate *= 2;
+		sound_play("pickup");
 		entity_free(self);
 		return;
 	}
@@ -279,6 +287,7 @@ void item_air_control_upgrade_touch(Entity* self, Entity* other, Uint8 collision
 
 		data = (PlayerEntityData*)other->data;
 		data->air_control_scale *= 2;
+		sound_play("pickup");
 		entity_free(self);
 		return;
 	}
@@ -302,6 +311,7 @@ void item_max_speed_upgrade_touch(Entity* self, Entity* other, Uint8 collision_b
 
 		data = (PlayerEntityData*)other->data;
 		data->max_speed_scale *= 1.5;
+		sound_play("pickup");
 		entity_free(self);
 		return;
 	}

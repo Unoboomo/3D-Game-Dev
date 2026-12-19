@@ -7,6 +7,7 @@
 #include "time.h"
 #include "utils.h"
 #include "player.h"
+#include "sound.h"
 
 int player_think(Entity* self);
 int player_update(Entity* self);
@@ -349,7 +350,7 @@ int player_update(Entity* self)
 				}
 				self->velocity.x = data->dash_direction.x * PLAYER_DASH_VELOCITY;
 				self->velocity.y = data->dash_direction.y * PLAYER_DASH_VELOCITY;
-
+				sound_play("dash");
 				//then resent z velocity so we dont instantly crater
 				if (!self->grounded && self->velocity.z < 0)
 				{
@@ -440,6 +441,7 @@ int player_update(Entity* self)
 			//jump logic
 			self->velocity.z = data->jump_velocity;
 			self->grounded = 0;
+			sound_play("jump");
 		}
 	}
 

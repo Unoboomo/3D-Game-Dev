@@ -5,6 +5,7 @@
 #include "utils.h"
 #include "player.h"
 #include "item.h"
+#include "sound.h"
 
 #include "world.h"
 
@@ -51,6 +52,7 @@ void world_bounce_pad_touch(Entity * self, Entity * other, Uint8 collision_bitma
 		slog("bounce that boi");
 		other->velocity.z = BOUNCE_PAD_VELOCITY;
 		other->grounded = 0;
+		sound_play("boing");
 		return;
 	}
 }

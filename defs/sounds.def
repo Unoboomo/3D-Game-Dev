@@ -1,0 +1,24 @@
+{
+	"sounds": [
+		{
+			"name": "boing",
+			"file": "sounds/sfx/boing.wav"
+		},
+		{
+			"name": "dash",
+			"file": "sounds/sfx/dash.wav"
+		},
+		{
+			"name": "hurt",
+			"file": "sounds/sfx/hurt.wav"
+		},
+		{
+			"name": "pickup",
+			"file": "sounds/sfx/pickup.wav"
+		},
+		{
+			"name": "jump",
+			"file": "sounds/sfx/jump.wav"
+		}
+	]
+}
