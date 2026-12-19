@@ -363,6 +363,9 @@
     <ClCompile Include="..\src\sound.c">
       <Filter>Source Files\game</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\widget.c">
+      <Filter>Source Files\game</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\include\gf2d_actor.h">
@@ -573,6 +576,9 @@
       <Filter>Header Files\game</Filter>
     </ClInclude>
     <ClInclude Include="..\include\game.h">
+      <Filter>Header Files\game</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\widget.h">
       <Filter>Header Files\game</Filter>
     </ClInclude>
   </ItemGroup>

@@ -175,6 +175,7 @@
     <ClCompile Include="..\src\sound.c" />
     <ClCompile Include="..\src\time.c" />
     <ClCompile Include="..\src\utils.c" />
+    <ClCompile Include="..\src\widget.c" />
     <ClCompile Include="..\src\world.c" />
   </ItemGroup>
   <ItemGroup>
@@ -247,6 +248,7 @@
     <ClInclude Include="..\include\sound.h" />
     <ClInclude Include="..\include\time.h" />
     <ClInclude Include="..\include\utils.h" />
+    <ClInclude Include="..\include\widget.h" />
     <ClInclude Include="..\include\world.h" />
   </ItemGroup>
   <ItemGroup>

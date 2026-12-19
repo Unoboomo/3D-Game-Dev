@@ -30,6 +30,7 @@
 #include "mouse.h"
 #include "light.h"
 #include "sound.h"
+#include "widget.h"
 
 #include "game.h"
 
@@ -52,16 +53,16 @@ typedef struct
 
 static GameSystem game_system = { 0 };
 
-static  LightUBO* white_light;
-static  LightUBO* rainbow_light;
+static LightUBO*    white_light;
+static LightUBO*    rainbow_light;
+static Level*       level;
+static float        delta_time;
 int main(int argc,char *argv[])
 {
     //local variables
-    Level* level;
-    //Sprite *bg;
     GFC_TextLine stamina_tracker;
 
-    float delta_time = 0;
+    delta_time = 0;
 
     //initializtion    
     parse_arguments(argc,argv);
@@ -84,18 +85,15 @@ int main(int argc,char *argv[])
     entity_system_init(1000);
     mouse_system_init();
     time_system_init();
+    widget_system_init(32);
 
     //game init
     srand(SDL_GetTicks());
     slog_sync();
-    //bg = gf2d_sprite_load_image("images/bg_flat.png");
     gf2d_mouse_load("actors/mouse.actor");
-    level = level_load_from_file("levels/test_level.level");
 
     
-    game_start();
-    game_end();
-    game_start();
+    game_to_title_screen();
 
     // main game loop    
     while(!_done)
@@ -106,16 +104,17 @@ int main(int argc,char *argv[])
         {
             if (game_get_state() == GAME_PLAYING)
             {
-                game_set_state(GAME_PAUSED);
+                game_to_pause_menu();
             }
             else if (game_get_state() == GAME_PAUSED)
             {
-                game_set_state(GAME_PLAYING);
+                game_resume_from_paused();
             }
         }
 
         gf2d_mouse_update();
         gf2d_font_update();
+        widget_system_update_all();
         //camera updates
 
         if (game_get_state() == GAME_PLAYING)
@@ -128,17 +127,22 @@ int main(int argc,char *argv[])
 
         gf3d_vgraphics_render_start();
                 //3D draws
-                level_queue_render(level);
-                entity_system_queue_render_all();
+                if (game_get_state() != GAME_TITLE)
+                {
+                    level_queue_render(level);
+                    entity_system_queue_render_all();
+                }
+                
                 //2D draws
-                //get rid of the background image
-                //gf2d_sprite_draw_image(bg,gfc_vector2d(0,0));
+                if (game_get_state() == GAME_TITLE)
+                {
+                }
                 
                 if (game_get_state() == GAME_PAUSED)
                 {
                     gf2d_font_draw_line_tag("Game is paused", FT_H1, GFC_COLOR_RED, gfc_vector2d(50, 50));
                 }
-                gf2d_font_draw_line_tag("ALT+F4 to exit",FT_H1,GFC_COLOR_WHITE, gfc_vector2d(10,10));
+                //gf2d_font_draw_line_tag("ALT+F4 to exit",FT_H1,GFC_COLOR_WHITE, gfc_vector2d(10,10));
 
                 //draw hud
                 if (game_get_state() == GAME_PLAYING)
@@ -146,7 +150,7 @@ int main(int argc,char *argv[])
                     gfc_line_sprintf(stamina_tracker, "Stamina: %.0f / %.0f", player_get_current_stamina(), player_get_max_stamina());
                     gf2d_font_draw_line_tag(stamina_tracker, FT_H1, GFC_COLOR_MAGENTA, gfc_vector2d(700, 10));
                 }
-
+                widget_system_draw_all();
                 gf2d_mouse_draw();
         gf3d_vgraphics_render_end();
         if (gfc_input_command_down("exit"))
@@ -226,8 +230,20 @@ GameState game_get_state()
     return game_system.state;
 }
 
+void game_to_title_screen()
+{
+    widget_system_clear_all();
+    widget_new("play", 400, 300, "Start Game", game_start);
+    widget_new("exit", 400, 350, "Exit Game", game_exit);
+    game_set_state(GAME_TITLE);
+}
+
 void game_start()
 {
+    widget_system_clear_all();
+
+    level = level_load_from_file("levels/test_level.level");
+
     player_new(gfc_vector3d(0, 0, 50));
 
     entity_spawn_from_def("Cube1", gfc_vector3d(180, -180, 0));
@@ -257,15 +273,45 @@ void game_start()
 
 }
 
+void game_to_pause_menu()
+{
+    widget_system_clear_all();
+    widget_new("resume", 400, 300, "Resume Game", game_resume_from_paused);
+    widget_new("restart", 400, 350, "Restart Game", game_restart);
+    widget_new("menu", 400, 400, "Exit to Title", game_end);
+    widget_new("exit", 400, 450, "Exit to Desktop", game_exit);
+    game_set_state(GAME_PAUSED);
+}
+
+void game_resume_from_paused()
+{
+    widget_system_clear_all();
+    game_set_state(GAME_PLAYING);
+}
+
 void game_end()
 {
-    entity_system_free_all();
+    vkDeviceWaitIdle(gf3d_vgraphics_get_default_logical_device());
+
     light_free(white_light);
     light_free(rainbow_light);
+
+    entity_system_free_all();
+    
+    level_free(level);
+
     white_light = NULL;
     rainbow_light = NULL;
 
-    game_set_state(GAME_TITLE);
+    delta_time = 0;
+    
+    game_to_title_screen();
+}
+
+void game_restart()
+{
+    game_end();
+    game_start();
 }
 
 void game_exit()
@@ -273,11 +319,16 @@ void game_exit()
     _done = 1;
 }
 
+
+
 void game_play()
 {
     SDL_SetWindowGrab(gf3d_vgraphics_get_window(), SDL_TRUE);
     SDL_SetRelativeMouseMode(SDL_TRUE);
-    gf2d_mouse_hide();
+    if (!gf2d_mouse_hidden())
+    {
+        gf2d_mouse_hide();
+    }
     SDL_GetRelativeMouseState(NULL, NULL);
     return;
 }
@@ -291,7 +342,10 @@ void game_pause()
     SDL_GetWindowSize(win, &width, &height);
     SDL_WarpMouseInWindow(win, width / 2, height / 2);
     gf2d_mouse_update();
-    gf2d_mouse_show();
+    if (gf2d_mouse_hidden())
+    {
+        gf2d_mouse_show();
+    }
     return;
 }
 

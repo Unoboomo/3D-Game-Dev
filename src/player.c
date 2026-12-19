@@ -52,7 +52,7 @@ Entity* player_new(GFC_Vector3D position) {
 	{
 		data->cameraFollowDistance = 50;
 		data->cameraRotation.x = 0;
-		data->cameraRotation.y = GFC_PI/6;
+		data->cameraRotation.y = 0;
 		data->cameraFocusOffset.z = self->bounds.d * 0.6;
 
 		data->movement_state = PMS_Normal;

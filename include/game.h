@@ -30,9 +30,18 @@ void game_pause();
  */
 void game_play();
 
+
+void game_to_title_screen();
+
 void game_start();
 
+void game_to_pause_menu();
+
+void game_resume_from_paused();
+
 void game_end();
+
+void game_restart();
 
 void game_exit();
 #endif
