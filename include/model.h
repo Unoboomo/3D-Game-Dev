@@ -21,8 +21,8 @@ typedef struct
 
     float           lightIntensity;
     float           lightRadius;
-    float           inUse;
-    float           padding;
+    int             inUse;
+    int             padding;
 }LightUBO;
 
 typedef struct

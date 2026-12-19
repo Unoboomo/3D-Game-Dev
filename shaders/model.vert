@@ -5,21 +5,21 @@
 
 struct ModelUBO
 {
-    mat4     model;
-    mat4     view;
-    mat4     proj;
-    vec4    color;
+    mat4        model;
+    mat4        view;
+    mat4        proj;
+    vec4        color;
 };
 
 struct LightUBO
 {
-    vec4    lightPosition;
-    vec4    lightColor;
+    vec4        lightPosition;
+    vec4        lightColor;
 
-    float           lightIntensity;
-    float           lightRadius;
-    float           inUse;
-    float           padding;
+    float       lightIntensity;
+    float       lightRadius;
+    int         inUse;
+    int         padding;
 };
 
 layout(binding = 0) uniform UniformBufferObject

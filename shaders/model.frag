@@ -2,24 +2,28 @@
 #extension GL_ARB_separate_shader_objects : enable
 
 #define MAX_LIGHTS 16
+#define AMBIENT_STRENGTH 0.1
+#define SPECULAR_STRENGTH 0.5
+#define BASE_AMBIENT 0.3
+#define SHININESS 32
 
 struct ModelUBO
 {
-    mat4     model;
-    mat4     view;
-    mat4     proj;
-    vec4    color;
+    mat4        model;
+    mat4        view;
+    mat4        proj;
+    vec4        color;
 };
 
 struct LightUBO
 {
-    vec4    lightPosition;
-    vec4    lightColor;
+    vec4        lightPosition;
+    vec4        lightColor;
 
-    float           lightIntensity;
-    float           lightRadius;
-    float           inUse;
-    float           padding;
+    float       lightIntensity;
+    float       lightRadius;
+    int         inUse;
+    int         padding;
 };
 
 layout(binding = 0) uniform UniformBufferObject
@@ -37,68 +41,131 @@ layout(location = 3) in vec4 inPosition;
 
 layout(location = 0) out vec4 outColor;
 
+//calcualte the scalar values used to compute attenuation
+vec3 attenuation_values_calculate(float lightRadius);
+
+//calcuation attenuation (light falloff)
+float attenuation_calculate(float distance_to_light, float lightRadius);
+
+vec3 ambient_light_calculate(vec3 attenuatedLight);
+
+vec3 diffuse_light_calculate(vec3 lightDirection, vec3 normal, vec3 incomingLight);
+
+vec3 specular_light_calculate(vec3 lightDirection, vec3 cameraDirection, vec3 normal, vec3 incomingLight);
+
+vec3 point_light_calculate(LightUBO light, vec3 normal, vec3 cameraDirection, vec3 position);
 
 void main()
 {
-    //declare variables:
-    vec3 lightColor;
-    vec3 lightPosition;
-    float lightIntensity;
-    float lightRadius;
+    int     i;
+    vec3    position;
+    vec3    normal;
 
-    vec3 lightDirection;
-    vec3 lightDistance;
-    
-    vec3 cameraPosition;
-    vec3 cameraDirection;
-    vec3 reflectionDirection;
+    vec3    cameraPosition;
+    vec3    cameraDirection;
 
-    float distance;
-    float attenuation;
+    vec4    texColor;
+    vec4    surfaceColor;
 
-    vec4 surfaceColor;
+    vec3    baseAmbientLight;
+    vec3    totalLight;
 
-    vec3 normal;
-    vec3 diffuseLight;
-    vec3 ambientLight;
-    vec3 specularLight;
-
-    float specularStrength = 0.5;
-
-    lightColor = ubo.light[0].lightColor.xyz;
-    lightPosition = ubo.light[0].lightPosition.xyz;
-    lightRadius = ubo.light[0].lightRadius;
-    lightIntensity = ubo.light[0].lightIntensity;
-
-
-    float constant = 1.0;
-    float linear = 4.5 / lightRadius;
-    float quadratic = 75.0 / (lightRadius * lightRadius);
-
-    cameraPosition = inverse(ubo.modelUBO.view)[3].xyz;
-
-
-
-    lightDistance = lightPosition - inPosition.xyz;
-    //lightDirection points towards the light from the fragment
-    lightDirection = normalize(lightDistance); 
-    distance = length(lightDistance);
-    attenuation = 1.0 / (constant + linear * distance + quadratic * (distance * distance));
-
-
-    //do math for normals
-    normal = normalize(inNormal.xyz);
-
-    //calculate light values
-    ambientLight = vec3(0.2);
-    diffuseLight = max(dot(normal, lightDirection), 0.0) * lightColor * attenuation * lightIntensity;
-
-    cameraDirection = normalize(cameraPosition - inPosition.xyz);
-    reflectionDirection = reflect(-lightDirection, normal);
-    specularLight = specularStrength * pow(max(dot(cameraDirection, reflectionDirection), 0.0), 32) * lightColor * attenuation * lightIntensity;
-    
-    vec4 texColor = texture(texSampler, inUV);
+    //compute color of surface based on texel color and color mod
+    texColor = texture(texSampler, inUV);
     surfaceColor = texColor * inColorMod;
 
-    outColor = vec4((diffuseLight + ambientLight + specularLight) , 1.0) * surfaceColor;
+    position = inPosition.xyz;
+    normal = normalize(inNormal.xyz);
+
+    cameraPosition = inverse(ubo.modelUBO.view)[3].xyz;     
+    cameraDirection = normalize(cameraPosition - position);
+
+    totalLight = vec3(0.0);
+    baseAmbientLight = vec3(BASE_AMBIENT); //constant with no lights, lights currently dont contribute
+    totalLight += baseAmbientLight;
+
+    for (i = 0; i < MAX_LIGHTS; i++)
+    {
+        if (ubo.light[i].inUse == 0)
+        {
+            continue;
+        }
+        totalLight += point_light_calculate(ubo.light[i], normal, cameraDirection, position);
+    }
+    
+    outColor = vec4(totalLight , 1.0) * surfaceColor;
+}
+
+vec3 point_light_calculate(LightUBO light, vec3 normal, vec3 cameraDirection, vec3 position)
+{
+    vec3 lightDistance;
+    vec3 lightDirection;        //lightDirection points towards the light from the fragment
+    float attenuation;
+    vec3 attenuatedLight;
+    vec3 incomingLight;
+
+    vec3 ambientLight;
+    vec3 diffuseLight;
+    vec3 specularLight;
+
+    lightDistance = light.lightPosition.xyz - position;
+    lightDirection = normalize(lightDistance); 
+    attenuation = attenuation_calculate(length(lightDistance), light.lightRadius);
+    attenuatedLight = light.lightColor.xyz * attenuation;
+    incomingLight = attenuatedLight * light.lightIntensity;
+
+    ambientLight = ambient_light_calculate(attenuatedLight);
+    diffuseLight = diffuse_light_calculate(lightDirection, normal, incomingLight);
+    specularLight = specular_light_calculate(lightDirection, cameraDirection, normal, incomingLight);
+
+    return ambientLight + diffuseLight + specularLight;
+}
+
+vec3 ambient_light_calculate(vec3 attenuatedLight)
+{
+    return attenuatedLight * AMBIENT_STRENGTH;
+}
+
+vec3 diffuse_light_calculate(vec3 lightDirection, vec3 normal, vec3 incomingLight)
+{
+    float diffusity;
+
+    diffusity = max(dot(normal, lightDirection), 0.0);
+    return incomingLight * diffusity;
+}
+
+vec3 specular_light_calculate(vec3 lightDirection, vec3 cameraDirection, vec3 normal, vec3 incomingLight)
+{
+    vec3 reflectionDirection;
+    float specularity;
+
+    reflectionDirection = reflect(-lightDirection, normal);
+    specularity = pow(max(dot(cameraDirection, reflectionDirection), 0.0), SHININESS);
+    return incomingLight * specularity * SPECULAR_STRENGTH;
+}
+
+
+float attenuation_calculate(float distance_to_light, float lightRadius)
+{
+    float attenuation;
+    vec3 attenuation_values = attenuation_values_calculate(lightRadius);
+    attenuation = 1.0 / (attenuation_values.x + attenuation_values.y * distance_to_light + attenuation_values.z * (distance_to_light * distance_to_light));
+    return attenuation;
+}
+
+vec3 attenuation_values_calculate(float lightRadius)
+{
+    vec3 attenuation_values = vec3(0.0);
+    //set constant value so when calculating attenuation, no divide by zero errors
+    attenuation_values.x = 1.0;
+
+    if (lightRadius <= 0)
+    {
+        //physically impossible or divide by zero error
+        return attenuation_values;
+    }
+    attenuation_values.y = 4.5 / lightRadius;
+    attenuation_values.z = 75.0 / (lightRadius * lightRadius);
+    
+    return attenuation_values;
 }
